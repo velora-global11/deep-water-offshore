@@ -1,0 +1,407 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Water Offshore | Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#071a2b;--blue:#103653;--aqua:#27c5d8;--gold:#d5b36b;--light:#f3f6f9;--white:#fff;--text:#182b3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);font-family:Arial,sans-serif;color:var(--text)}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:7px;padding:11px 15px;background:var(--aqua);color:#052033;font-weight:bold}
+button.secondary{background:#e4edf3;color:#17364d}
+button.danger{background:#ffe4e4;color:#a32424}
+header{background:var(--navy);color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font-size:20px;color:var(--gold)}
+header small{display:block;color:#b9cbd8;margin-top:5px}
+main{max-width:1200px;margin:28px auto;padding:0 16px}
+.panel{background:white;padding:22px;border-radius:12px;box-shadow:0 4px 18px #0a29400d;margin-bottom:20px}
+h2{margin-top:0;color:var(--navy)}
+input,textarea,select{width:100%;padding:12px;border:1px solid #d6e0e7;border-radius:7px;margin:7px 0 14px;background:white}
+textarea{min-height:100px;resize:vertical}
+label{font-size:13px;font-weight:bold;color:#334d60}
+.login{max-width:430px;margin:65px auto}
+.login p{color:#647889;line-height:1.5}
+.hidden{display:none!important}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tabs button{background:#e3ebf1;color:#17364d}
+.tabs button.active{background:var(--navy);color:white}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:white;padding:18px;border-radius:10px;border-left:4px solid var(--aqua)}
+.stat span{display:block;color:#6b7d8b;font-size:13px}
+.stat strong{display:block;font-size:28px;color:var(--navy);margin-top:8px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e8edf1;font-size:13px;vertical-align:top}
+th{background:#f4f7f9;color:#38536a}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{padding:8px 10px;font-size:12px}
+.status{padding:5px 8px;border-radius:20px;background:#e8f4f7;font-size:12px}
+.notice{padding:12px;border-radius:8px;background:#edf7fa;color:#16445a;margin:12px 0;line-height:1.5}
+.error{background:#fff0f0;color:#9b2525}
+.success{background:#eaf8ef;color:#176437}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}
+footer{text-align:center;color:#81909b;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <strong>DEEP WATER 💦 OFFSHORE</strong>
+    <small>Recruitment Administration Portal</small>
+  </div>
+  <button id="logoutBtn" class="hidden secondary" onclick="logout()">Log Out</button>
+</header>
+
+<main>
+  <section id="loginPanel" class="panel login">
+    <h2>Admin Login</h2>
+    <p>Sign in with your authorised administrator account to manage offshore jobs and recruitment enquiries.</p>
+    <form id="loginForm">
+      <label>Email address</label>
+      <input id="email" type="email" value="bigrenzo3588@gmail.com" required>
+      <label>Password</label>
+      <input id="password" type="password" placeholder="Enter your password" required>
+      <button type="submit" style="width:100%">Sign In</button>
+    </form>
+    <div id="loginMessage" class="notice hidden"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="panel">
+      <h2>Welcome to your dashboard</h2>
+      <p>Manage job vacancies, review candidate applications and respond to employer enquiries.</p>
+      <div id="message" class="notice hidden"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>Total Jobs</span><strong id="jobCount">0</strong></div>
+      <div class="stat"><span>Published Jobs</span><strong id="publishedCount">0</strong></div>
+      <div class="stat"><span>Applications</span><strong id="applicationCount">0</strong></div>
+      <div class="stat"><span>Employer Enquiries</span><strong id="enquiryCount">0</strong></div>
+    </div>
+
+    <nav class="tabs">
+      <button class="active" onclick="showTab('overview',this)">Overview</button>
+      <button onclick="showTab('jobs',this)">Manage Jobs</button>
+      <button onclick="showTab('applications',this)">Applications</button>
+      <button onclick="showTab('employers',this)">Employer Enquiries</button>
+    </nav>
+
+    <section id="overviewTab" class="panel">
+      <h2>Administration Overview</h2>
+      <p>Your recruitment dashboard is connected to Supabase.</p>
+      <p>Use the tabs above to publish vacancies, review applicants and manage employer enquiries.</p>
+    </section>
+
+    <section id="jobsTab" class="hidden">
+      <div class="panel">
+        <h2 id="jobFormTitle">Add a New Offshore Job</h2>
+        <form id="jobForm">
+          <input type="hidden" id="jobId">
+          <div class="grid">
+            <div><label>Job Title</label><input id="jobTitle" required placeholder="e.g. Offshore Welder"></div>
+            <div><label>Department</label><input id="jobDepartment" placeholder="e.g. Engineering"></div>
+            <div><label>Location</label><input id="jobLocation" required placeholder="e.g. Gulf of Mexico"></div>
+            <div><label>Employment Type</label>
+              <select id="jobType">
+                <option>Full-time</option><option>Contract</option><option>Temporary</option><option>Rotation</option><option>Apprenticeship</option>
+              </select>
+            </div>
+            <div><label>Salary</label><input id="jobSalary" placeholder="e.g. Competitive salary"></div>
+            <div><label>Publication Status</label>
+              <select id="jobStatus"><option value="draft">Draft</option><option value="published">Published</option><option value="closed">Closed</option></select>
+            </div>
+          </div>
+          <label>Job Description</label>
+          <textarea id="jobDescription" required placeholder="Describe the role and responsibilities..."></textarea>
+          <label>Requirements</label>
+          <textarea id="jobRequirements" placeholder="List the qualifications and experience required..."></textarea>
+          <div class="form-actions">
+            <button type="submit">Save Job</button>
+            <button type="button" class="secondary" onclick="resetJobForm()">Clear Form</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>All Jobs</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>Job</th><th>Location</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="jobsTable"><tr><td colspan="5">Loading jobs...</td></tr></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="applicationsTab" class="panel hidden">
+      <h2>Candidate Applications</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Candidate</th><th>Contact</th><th>Experience</th><th>Job ID</th><th>Status</th><th>Submitted</th></tr></thead>
+        <tbody id="applicationsTable"><tr><td colspan="6">Loading applications...</td></tr></tbody></table>
+      </div>
+      <p class="notice">CV storage and secure CV download will be connected separately. This dashboard currently displays the application records only.</p>
+    </section>
+
+    <section id="employersTab" class="panel hidden">
+      <h2>Employer Enquiries</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Company</th><th>Contact</th><th>Contact Details</th><th>Requirement</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="employersTable"><tr><td colspan="6">Loading enquiries...</td></tr></tbody></table>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>Deep Water Offshore · Secure Administration Portal</footer>
+
+<script>
+const SUPABASE_URL = "https://nvlijjtrtuxqloecomng.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ypnR8e8esYm22f7FL1p2Fw_6is24";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function notify(message, error=false) {
+  const box = $("message");
+  box.textContent = message;
+  box.className = "notice " + (error ? "error" : "success");
+  box.classList.remove("hidden");
+}
+
+function loginNotice(message) {
+  $("loginMessage").textContent = message;
+  $("loginMessage").className = "notice error";
+  $("loginMessage").classList.remove("hidden");
+}
+
+async function checkAdmin() {
+  const {data:{user},error} = await db.auth.getUser();
+  if(error || !user) return false;
+
+  const {data,error:adminError} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(adminError || !data) {
+    await db.auth.signOut();
+    loginNotice("This account is not authorised as an administrator. Check the admin_users record in Supabase.");
+    return false;
+  }
+
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  await loadAll();
+  return true;
+}
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("loginMessage").classList.add("hidden");
+
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  const {error} = await db.auth.signInWithPassword({email,password});
+
+  if(error) {
+    loginNotice(error.message);
+    return;
+  }
+
+  await checkAdmin();
+});
+
+async function logout() {
+  await db.auth.signOut();
+  location.reload();
+}
+
+function showTab(name,button) {
+  ["overview","jobs","applications","employers"].forEach(tab => {
+    $(tab+"Tab").classList.toggle("hidden",tab !== name);
+  });
+  document.querySelectorAll(".tabs button").forEach(btn => btn.classList.remove("active"));
+  button.classList.add("active");
+}
+
+async function loadAll() {
+  notify("Loading dashboard information...");
+
+  const results = await Promise.all([
+    db.from("jobs").select("*").order("created_at",{ascending:false}),
+    db.from("applications").select("*").order("created_at",{ascending:false}),
+    db.from("employer_enquiries").select("*").order("created_at",{ascending:false})
+  ]);
+
+  for(const result of results) {
+    if(result.error) {
+      notify("Could not load dashboard data: "+result.error.message,true);
+      return;
+    }
+  }
+
+  const jobs = results[0].data || [];
+  const applications = results[1].data || [];
+  const employers = results[2].data || [];
+
+  $("jobCount").textContent = jobs.length;
+  $("publishedCount").textContent = jobs.filter(j=>j.status==="published").length;
+  $("applicationCount").textContent = applications.length;
+  $("enquiryCount").textContent = employers.length;
+
+  renderJobs(jobs);
+  renderApplications(applications);
+  renderEmployers(employers);
+  notify("Dashboard information loaded successfully.");
+}
+
+function renderJobs(jobs) {
+  $("jobsTable").innerHTML = jobs.length ? jobs.map(job => `
+    <tr>
+      <td><strong>${safe(job.title)}</strong><br><small>${safe(job.department)}</small></td>
+      <td>${safe(job.location)}</td>
+      <td>${safe(job.employment_type)}</td>
+      <td><span class="status">${safe(job.status)}</span></td>
+      <td><div class="actions">
+        <button class="secondary" onclick="editJob('${job.id}')">Edit</button>
+        <button class="danger" onclick="deleteJob('${job.id}')">Delete</button>
+      </div></td>
+    </tr>`).join("") : '<tr><td colspan="5">No jobs added yet.</td></tr>';
+  window.jobRecords = jobs;
+}
+
+function renderApplications(applications) {
+  $("applicationsTable").innerHTML = applications.length ? applications.map(app => `
+    <tr>
+      <td><strong>${safe(app.full_name)}</strong><br>${safe(app.country)}</td>
+      <td>${safe(app.email)}<br>${safe(app.phone)}</td>
+      <td>${safe(app.experience)}</td>
+      <td>${safe(app.job_id)}</td>
+      <td>
+        <select onchange="updateApplication('${app.id}',this.value)">
+          ${["pending","reviewing","shortlisted","rejected","hired"].map(s=>`<option value="${s}" ${app.status===s?"selected":""}>${s}</option>`).join("")}
+        </select>
+      </td>
+      <td>${app.created_at ? new Date(app.created_at).toLocaleDateString() : ""}</td>
+    </tr>`).join("") : '<tr><td colspan="6">No applications received yet.</td></tr>';
+}
+
+function renderEmployers(enquiries) {
+  $("employersTable").innerHTML = enquiries.length ? enquiries.map(item => `
+    <tr>
+      <td><strong>${safe(item.company_name)}</strong></td>
+      <td>${safe(item.contact_name)}</td>
+      <td>${safe(item.email)}<br>${safe(item.phone)}</td>
+      <td>${safe(item.workforce_requirement)}<br><small>${safe(item.message)}</small></td>
+      <td><select onchange="updateEmployer('${item.id}',this.value)">
+        ${["new","contacted","in_progress","completed"].map(s=>`<option value="${s}" ${item.status===s?"selected":""}>${s.replace("_"," ")}</option>`).join("")}
+      </select></td>
+      <td><button class="secondary" onclick="showEmployerMessage('${item.id}')">View Message</button></td>
+    </tr>`).join("") : '<tr><td colspan="6">No employer enquiries received yet.</td></tr>';
+  window.employerRecords = enquiries;
+}
+
+function showEmployerMessage(id) {
+  const item = (window.employerRecords||[]).find(x=>x.id===id);
+  if(item) alert("Message from "+item.company_name+":\n\n"+(item.message||"No message supplied."));
+}
+
+$("jobForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const id = $("jobId").value;
+  const record = {
+    title:$("jobTitle").value.trim(),
+    department:$("jobDepartment").value.trim(),
+    location:$("jobLocation").value.trim(),
+    employment_type:$("jobType").value,
+    salary:$("jobSalary").value.trim(),
+    description:$("jobDescription").value.trim(),
+    requirements:$("jobRequirements").value.trim(),
+    status:$("jobStatus").value,
+    updated_at:new Date().toISOString()
+  };
+
+  let result;
+  if(id) {
+    result = await db.from("jobs").update(record).eq("id",id);
+  } else {
+    result = await db.from("jobs").insert(record);
+  }
+
+  if(result.error) {
+    notify("Could not save job: "+result.error.message,true);
+    return;
+  }
+
+  resetJobForm();
+  notify(id ? "Job updated successfully." : "New job added successfully.");
+  await loadAll();
+});
+
+function editJob(id) {
+  const job = (window.jobRecords||[]).find(item=>item.id===id);
+  if(!job) return;
+
+  $("jobId").value=job.id;
+  $("jobTitle").value=job.title||"";
+  $("jobDepartment").value=job.department||"";
+  $("jobLocation").value=job.location||"";
+  $("jobType").value=job.employment_type||"Full-time";
+  $("jobSalary").value=job.salary||"";
+  $("jobDescription").value=job.description||"";
+  $("jobRequirements").value=job.requirements||"";
+  $("jobStatus").value=job.status||"draft";
+  $("jobFormTitle").textContent="Edit Job";
+  $("jobForm").scrollIntoView({behavior:"smooth"});
+}
+
+function resetJobForm() {
+  $("jobForm").reset();
+  $("jobId").value="";
+  $("jobFormTitle").textContent="Add a New Offshore Job";
+}
+
+async function deleteJob(id) {
+  if(!confirm("Delete this job? Applications already received will not be deleted.")) return;
+  const {error} = await db.from("jobs").delete().eq("id",id);
+  if(error) {
+    notify("Could not delete job: "+error.message,true);
+    return;
+  }
+  notify("Job deleted.");
+  await loadAll();
+}
+
+async function updateApplication(id,status) {
+  const {error} = await db.from("applications").update({status}).eq("id",id);
+  if(error) notify("Could not update application: "+error.message,true);
+  else notify("Application status updated.");
+}
+
+async function updateEmployer(id,status) {
+  const {error} = await db.from("employer_enquiries").update({status}).eq("id",id);
+  if(error) notify("Could not update enquiry: "+error.message,true);
+  else notify("Employer enquiry status updated.");
+}
+
+db.auth.getSession().then(async ({data})=>{
+  if(data.session) await checkAdmin();
+});
+</script>
+</body>
+</html>
